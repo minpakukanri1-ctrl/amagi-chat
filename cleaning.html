@@ -1,0 +1,537 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>あまぎ 清掃管理</title>
+
+<style>
+*{
+  box-sizing:border-box;
+}
+
+body{
+  margin:0;
+  font-family:-apple-system,BlinkMacSystemFont,"Noto Sans JP",sans-serif;
+  background:#f5f7f6;
+  color:#123;
+}
+
+.app{
+  max-width:560px;
+  margin:auto;
+  min-height:100vh;
+  background:#fff;
+  padding:24px 18px 40px;
+}
+
+h1{
+  text-align:center;
+  font-size:27px;
+  margin:8px 0 6px;
+}
+
+.subtitle{
+  text-align:center;
+  color:#71849a;
+  margin:0 0 24px;
+}
+
+.date-box{
+  background:#eef7f4;
+  border-radius:18px;
+  padding:18px;
+  text-align:center;
+  margin-bottom:18px;
+}
+
+.date{
+  font-size:21px;
+  font-weight:700;
+}
+
+.status{
+  margin-top:8px;
+  font-weight:700;
+  color:#b42318;
+}
+
+.card{
+  background:#fff;
+  border:1px solid #ddd;
+  border-radius:18px;
+  padding:18px;
+  margin:14px 0;
+  box-shadow:0 2px 8px #00000012;
+}
+
+.card-title{
+  font-size:19px;
+  font-weight:700;
+  margin-bottom:14px;
+}
+
+.check{
+  display:flex;
+  align-items:center;
+  gap:12px;
+  padding:14px 4px;
+  border-bottom:1px solid #eee;
+  font-size:17px;
+}
+
+.check:last-child{
+  border-bottom:0;
+}
+
+.check input{
+  width:24px;
+  height:24px;
+}
+
+input[type="text"]{
+  width:100%;
+  padding:16px;
+  border:1px solid #ddd;
+  border-radius:14px;
+  font-size:17px;
+  margin-top:8px;
+}
+
+button{
+  width:100%;
+  border:0;
+  border-radius:16px;
+  padding:17px;
+  font-size:17px;
+  font-weight:700;
+  cursor:pointer;
+}
+
+.start{
+  background:#f0a000;
+  color:#fff;
+  margin-top:8px;
+}
+
+.complete{
+  background:#009b83;
+  color:#fff;
+  margin-top:18px;
+}
+
+.complete:disabled{
+  background:#b8c4c1;
+  cursor:not-allowed;
+}
+
+.reset{
+  background:#fff;
+  color:#456;
+  border:1px solid #ddd;
+  margin-top:12px;
+}
+
+.message{
+  display:none;
+  padding:15px;
+  border-radius:14px;
+  margin:15px 0;
+  text-align:center;
+  font-weight:700;
+}
+
+.success{
+  background:#e8f6f1;
+  color:#087f68;
+}
+
+.warning{
+  background:#fff4df;
+  color:#9a6100;
+}
+
+.progress{
+  margin-top:12px;
+  font-size:14px;
+  color:#71849a;
+}
+
+.progress-bar{
+  height:10px;
+  background:#e5e9e8;
+  border-radius:20px;
+  overflow:hidden;
+  margin-top:8px;
+}
+
+.progress-fill{
+  height:100%;
+  width:0%;
+  background:#009b83;
+  transition:.3s;
+}
+
+.footer{
+  text-align:center;
+  color:#899;
+  font-size:13px;
+  margin-top:30px;
+}
+</style>
+</head>
+
+<body>
+
+<div class="app">
+
+  <h1>🧹 あまぎ 清掃管理</h1>
+
+  <p class="subtitle">
+    清掃チェックを行ってください
+  </p>
+
+  <div class="date-box">
+    <div class="date" id="today"></div>
+    <div class="status" id="status">
+      🔴 清掃待ち
+    </div>
+  </div>
+
+  <div id="message" class="message"></div>
+
+  <!-- 清掃開始 -->
+  <div class="card">
+    <div class="card-title">① 清掃開始</div>
+
+    <label>
+      担当者名
+      <input
+        type="text"
+        id="staffName"
+        placeholder="例：山田"
+        maxlength="50"
+      >
+    </label>
+
+    <button class="start" onclick="startCleaning()">
+      🧹 清掃を開始する
+    </button>
+  </div>
+
+  <!-- チェックリスト -->
+  <div class="card">
+
+    <div class="card-title">
+      ② 清掃チェック
+    </div>
+
+    <label class="check">
+      <input type="checkbox" onchange="checkProgress()">
+      ゴミを回収
+    </label>
+
+    <label class="check">
+      <input type="checkbox" onchange="checkProgress()">
+      ゴミを分別
+    </label>
+
+    <label class="check">
+      <input type="checkbox" onchange="checkProgress()">
+      トイレを清掃
+    </label>
+
+    <label class="check">
+      <input type="checkbox" onchange="checkProgress()">
+      お風呂を清掃
+    </label>
+
+    <label class="check">
+      <input type="checkbox" onchange="checkProgress()">
+      キッチンを清掃
+    </label>
+
+    <label class="check">
+      <input type="checkbox" onchange="checkProgress()">
+      ベッド・寝具を確認
+    </label>
+
+    <label class="check">
+      <input type="checkbox" onchange="checkProgress()">
+      タオルを確認
+    </label>
+
+    <label class="check">
+      <input type="checkbox" onchange="checkProgress()">
+      備品を確認
+    </label>
+
+    <label class="check">
+      <input type="checkbox" onchange="checkProgress()">
+      エアコンを確認
+    </label>
+
+    <label class="check">
+      <input type="checkbox" onchange="checkProgress()">
+      部屋全体を最終確認
+    </label>
+
+    <div class="progress">
+      <span id="progressText">0 / 10 完了</span>
+
+      <div class="progress-bar">
+        <div
+          id="progressFill"
+          class="progress-fill">
+        </div>
+      </div>
+    </div>
+
+  </div>
+
+  <!-- 完了 -->
+  <div class="card">
+
+    <div class="card-title">
+      ③ 清掃完了
+    </div>
+
+    <p class="subtitle">
+      すべての項目を確認してから完了してください。
+    </p>
+
+    <button
+      id="completeButton"
+      class="complete"
+      onclick="completeCleaning()"
+      disabled
+    >
+      🟢 清掃完了
+    </button>
+
+    <button
+      class="reset"
+      onclick="resetCleaning()"
+    >
+      リセット
+    </button>
+
+  </div>
+
+  <div class="footer">
+    あまぎみんぱく 清掃管理
+  </div>
+
+</div>
+
+<script>
+
+const STORAGE_KEY = "amagi_cleaning_status";
+
+const checks = () =>
+  Array.from(
+    document.querySelectorAll('.check input')
+  );
+
+function getToday(){
+
+  const d = new Date();
+
+  const y = d.getFullYear();
+  const m = String(d.getMonth()+1).padStart(2,"0");
+  const day = String(d.getDate()).padStart(2,"0");
+
+  return `${y}/${m}/${day}`;
+}
+
+document.getElementById("today").textContent =
+  getToday();
+
+function showMessage(text,type){
+
+  const box =
+    document.getElementById("message");
+
+  box.textContent = text;
+
+  box.className =
+    "message " + type;
+
+  box.style.display = "block";
+
+  setTimeout(()=>{
+    box.style.display = "none";
+  },4000);
+}
+
+function startCleaning(){
+
+  const staff =
+    document.getElementById("staffName")
+    .value
+    .trim();
+
+  if(!staff){
+
+    showMessage(
+      "担当者名を入力してください。",
+      "warning"
+    );
+
+    return;
+  }
+
+  localStorage.setItem(
+    STORAGE_KEY,
+    JSON.stringify({
+      status:"cleaning",
+      staff:staff,
+      startedAt:new Date().toISOString()
+    })
+  );
+
+  document.getElementById("status").textContent =
+    "🟡 清掃中";
+
+  showMessage(
+    `${staff}さん、清掃を開始しました。`,
+    "success"
+  );
+}
+
+function checkProgress(){
+
+  const all = checks();
+
+  const done =
+    all.filter(x => x.checked).length;
+
+  const total = all.length;
+
+  document.getElementById("progressText")
+    .textContent =
+    `${done} / ${total} 完了`;
+
+  const percent =
+    Math.round(done / total * 100);
+
+  document.getElementById("progressFill")
+    .style.width =
+    percent + "%";
+
+  document.getElementById("completeButton")
+    .disabled =
+    done !== total;
+}
+
+function completeCleaning(){
+
+  const staff =
+    document.getElementById("staffName")
+    .value
+    .trim();
+
+  if(!staff){
+
+    showMessage(
+      "担当者名を入力してください。",
+      "warning"
+    );
+
+    return;
+  }
+
+  const data = {
+    status:"completed",
+    staff:staff,
+    completedAt:new Date().toISOString()
+  };
+
+  localStorage.setItem(
+    STORAGE_KEY,
+    JSON.stringify(data)
+  );
+
+  document.getElementById("status")
+    .textContent =
+    "🟢 清掃完了";
+
+  showMessage(
+    "清掃完了として記録しました。",
+    "success"
+  );
+}
+
+function resetCleaning(){
+
+  if(!confirm(
+    "清掃チェックを最初からやり直しますか？"
+  )){
+    return;
+  }
+
+  checks().forEach(
+    x => x.checked = false
+  );
+
+  document.getElementById("staffName")
+    .value = "";
+
+  localStorage.removeItem(
+    STORAGE_KEY
+  );
+
+  document.getElementById("status")
+    .textContent =
+    "🔴 清掃待ち";
+
+  checkProgress();
+}
+
+function loadSavedData(){
+
+  const saved =
+    localStorage.getItem(STORAGE_KEY);
+
+  if(!saved) return;
+
+  try{
+
+    const data =
+      JSON.parse(saved);
+
+    if(data.staff){
+
+      document.getElementById("staffName")
+        .value =
+        data.staff;
+    }
+
+    if(data.status === "cleaning"){
+
+      document.getElementById("status")
+        .textContent =
+        "🟡 清掃中";
+    }
+
+    if(data.status === "completed"){
+
+      document.getElementById("status")
+        .textContent =
+        "🟢 清掃完了";
+    }
+
+  }catch(e){
+
+    console.error(e);
+
+  }
+}
+
+loadSavedData();
+checkProgress();
+
+</script>
+
+</body>
+</html>
