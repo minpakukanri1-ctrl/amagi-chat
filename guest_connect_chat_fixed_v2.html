@@ -1,0 +1,866 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>お問い合わせ</title>
+
+<style>
+*{box-sizing:border-box}
+
+body{
+  margin:0;
+  font-family:-apple-system,BlinkMacSystemFont,"Noto Sans JP",sans-serif;
+  background:#faf9f6;
+  color:#123
+}
+
+.app{
+  max-width:520px;
+  margin:auto;
+  min-height:100vh;
+  background:#fff;
+  padding:24px 18px 28px
+}
+
+h1{
+  font-size:26px;
+  text-align:center;
+  margin:8px 0 12px
+}
+
+.lead{
+  text-align:center;
+  color:#71849a;
+  margin:0 0 28px
+}
+
+input{
+  width:100%;
+  padding:17px;
+  border:1px solid #ddd;
+  border-radius:16px;
+  font-size:18px;
+  box-shadow:0 2px 8px #00000010
+}
+
+button{
+  width:100%;
+  border:0;
+  border-radius:16px;
+  padding:17px 14px;
+  font-size:17px;
+  font-weight:700;
+  cursor:pointer
+}
+
+.primary{
+  background:#009b83;
+  color:#fff;
+  margin-top:20px
+}
+
+.back{
+  background:#fff;
+  border:1px solid #ddd;
+  color:#456;
+  margin-bottom:16px
+}
+
+.card{
+  display:flex;
+  align-items:center;
+  gap:14px;
+  text-align:left;
+  background:#fff;
+  border:1px solid #ddd;
+  box-shadow:0 2px 8px #00000012;
+  margin:12px 0;
+  padding:20px;
+  border-radius:18px
+}
+
+.icon{
+  width:42px;
+  height:42px;
+  border-radius:50%;
+  display:grid;
+  place-items:center;
+  background:#e8f6f3;
+  font-size:20px;
+  flex:none
+}
+
+.small{
+  font-size:13px;
+  color:#789
+}
+
+.error{
+  background:#fff1f1;
+  color:#b42318;
+  padding:12px;
+  border-radius:12px;
+  margin:12px 0;
+  display:none
+}
+
+.chat{
+  display:flex;
+  flex-direction:column;
+  min-height:75vh
+}
+
+.messages{
+  flex:1;
+  padding:10px 0;
+  overflow-y:auto
+}
+
+.msg{
+  max-width:82%;
+  padding:12px 15px;
+  border-radius:16px;
+  margin:8px 0;
+  line-height:1.5;
+  white-space:pre-wrap
+}
+
+.customer{
+  margin-left:auto;
+  background:#009b83;
+  color:white;
+  border-bottom-right-radius:5px
+}
+
+.facility{
+  background:#f1f3f4;
+  color:#234;
+  border-bottom-left-radius:5px
+}
+
+.composer{
+  display:flex;
+  gap:8px;
+  position:sticky;
+  bottom:0;
+  background:#fff;
+  padding-top:12px
+}
+
+.composer input{
+  flex:1
+}
+
+.composer button{
+  width:86px;
+  margin:0
+}
+
+.hidden{
+  display:none
+}
+
+.loading{
+  opacity:.7;
+  font-size:14px;
+  padding:8px 0
+}
+</style>
+</head>
+
+<body>
+
+<div class="app">
+
+  <div id="error" class="error"></div>
+
+  <!-- 名前入力 -->
+  <section id="name">
+
+    <h1>お問い合わせ</h1>
+
+    <p class="lead">
+      こんにちは。ご用件をお聞かせください。
+    </p>
+
+    <label>お名前</label>
+
+    <input
+      id="guestName"
+      placeholder="例：山田 太郎"
+      maxlength="100"
+    >
+
+    <button
+      class="primary"
+      onclick="start()"
+    >
+      チャットを開始
+    </button>
+
+  </section>
+
+
+  <!-- カテゴリー選択 -->
+  <section id="select" class="hidden">
+
+    <button
+      class="back"
+      onclick="show('name')"
+    >
+      ← 戻る
+    </button>
+
+    <h1>お困りのことを選んでください</h1>
+
+    <p class="lead">
+      <span id="nameLabel"></span>
+      さん、該当する項目をタップしてください。
+    </p>
+
+    <div id="categories"></div>
+
+  </section>
+
+
+  <!-- 詳細選択 -->
+  <section id="issues" class="hidden">
+
+    <button
+      class="back"
+      onclick="show('select')"
+    >
+      ← 戻る
+    </button>
+
+    <h1 id="issueTitle"></h1>
+
+    <p class="lead">
+      具体的な内容を選んでください。
+    </p>
+
+    <div id="issueList"></div>
+
+  </section>
+
+
+  <!-- チャット -->
+  <section id="chat" class="hidden chat">
+
+    <button
+      class="back"
+      onclick="show('issues')"
+    >
+      ← 戻る
+    </button>
+
+    <h1 id="chatTitle">
+      チャット
+    </h1>
+
+    <div
+      class="messages"
+      id="messages"
+    ></div>
+
+    <div class="composer">
+
+      <input
+        id="messageInput"
+        placeholder="メッセージを入力"
+      >
+
+      <button
+        class="primary"
+        onclick="send()"
+        style="margin:0"
+      >
+        送信
+      </button>
+
+    </div>
+
+  </section>
+
+</div>
+
+
+<script type="module">
+
+import {
+  createClient
+} from "https://esm.sh/@supabase/supabase-js@2";
+
+
+// ==================================================
+// Supabase設定
+// ==================================================
+
+const SUPABASE_URL =
+  "https://qnasmrmotoyqdsjcdqpu.supabase.co";
+
+const SUPABASE_KEY =
+  "sb_publishable_XZrjfp_tNaarwvtbQdUQOw_7tb6-bD9";
+
+const supabase =
+  createClient(
+    SUPABASE_URL,
+    SUPABASE_KEY
+  );
+
+
+// ==================================================
+// Edge Function
+// ==================================================
+
+const FUNCTION_URL =
+  SUPABASE_URL + "/functions/v1/chat";
+
+
+// ==================================================
+// トラブルカテゴリー
+// ==================================================
+
+const data = {
+
+  "鍵・入室について": [
+    "鍵が開かない",
+    "入室できない",
+    "暗証番号がわからない",
+    "鍵を紛失した"
+  ],
+
+  "Wi-Fiについて": [
+    "Wi-Fiにつながらない",
+    "パスワードがわからない",
+    "Wi-Fiが遅い",
+    "Wi-Fiが切れる"
+  ],
+
+  "水道・お湯について": [
+    "お湯が出ない",
+    "水が出ない",
+    "水漏れしている",
+    "水圧が弱い"
+  ],
+
+  "エアコンについて": [
+    "エアコンが動かない",
+    "冷房が効かない",
+    "暖房が効かない",
+    "リモコンが使えない"
+  ],
+
+  "清掃について": [
+    "部屋が汚れている",
+    "ゴミが残っている",
+    "タオルが足りない",
+    "清掃してほしい"
+  ],
+
+  "その他": [
+    "騒音について",
+    "備品について",
+    "チェックアウトについて",
+    "その他の相談"
+  ]
+
+};
+
+
+// ==================================================
+// アイコン
+// ==================================================
+
+const icons = [
+  "🔑",
+  "⌁",
+  "♨",
+  "≋",
+  "✨",
+  "💬"
+];
+
+
+// ==================================================
+// 状態
+// ==================================================
+
+let guestName = "";
+
+let conversationId = "";
+
+let selectedCategory = "";
+
+let selectedIssue = "";
+
+
+// ==================================================
+// ID取得
+// ==================================================
+
+const $ = id =>
+  document.getElementById(id);
+
+
+// ==================================================
+// 画面切り替え
+// ==================================================
+
+function show(id){
+
+  [
+    "name",
+    "select",
+    "issues",
+    "chat"
+  ].forEach(x => {
+
+    $(x).classList.toggle(
+      "hidden",
+      x !== id
+    );
+
+  });
+
+  $("error").style.display =
+    "none";
+}
+
+
+// ==================================================
+// エラー表示
+// ==================================================
+
+function err(e){
+
+  $("error").textContent =
+    e?.message || String(e);
+
+  $("error").style.display =
+    "block";
+
+}
+
+
+// ==================================================
+// 名前入力 → 会話作成
+// ==================================================
+
+window.start = async function(){
+
+  guestName =
+    $("guestName").value.trim();
+
+  if(!guestName){
+
+    err(
+      "お名前を入力してください。"
+    );
+
+    return;
+  }
+
+
+  $("nameLabel").textContent =
+    guestName;
+
+
+  try{
+
+    const {
+      data: row,
+      error
+    } =
+      await supabase
+        .from("conversations")
+        .insert({
+          guest_name: guestName,
+          room_name: "1号棟"
+        })
+        .select("id")
+        .single();
+
+
+    if(error){
+
+      throw error;
+
+    }
+
+
+    conversationId =
+      row.id;
+
+
+    renderCategories();
+
+    show("select");
+
+
+  }catch(e){
+
+    console.error(e);
+
+    err(
+      "会話を開始できませんでした。SupabaseのRLS設定を確認してください。"
+    );
+
+  }
+
+};
+
+
+// ==================================================
+// カテゴリー表示
+// ==================================================
+
+function renderCategories(){
+
+  $("categories").innerHTML = "";
+
+
+  Object.keys(data).forEach(
+    (name, i) => {
+
+      const b =
+        document.createElement("button");
+
+      b.className =
+        "card";
+
+      b.innerHTML =
+        `
+        <span class="icon">
+          ${icons[i]}
+        </span>
+        <span>${name}</span>
+        `;
+
+
+      b.onclick =
+        () => openIssues(name);
+
+
+      $("categories")
+        .appendChild(b);
+
+    }
+  );
+
+}
+
+
+// ==================================================
+// 詳細選択
+// ==================================================
+
+function openIssues(name){
+
+  selectedCategory =
+    name;
+
+  $("issueTitle").textContent =
+    name;
+
+  $("issueList").innerHTML =
+    "";
+
+
+  data[name].forEach(
+    issue => {
+
+      const b =
+        document.createElement("button");
+
+      b.className =
+        "card";
+
+      b.textContent =
+        issue;
+
+
+      b.onclick =
+        () => openChat(issue);
+
+
+      $("issueList")
+        .appendChild(b);
+
+    }
+  );
+
+
+  show("issues");
+
+}
+
+
+// ==================================================
+// メッセージ表示
+// ==================================================
+
+function addMsg(
+  text,
+  who
+){
+
+  const d =
+    document.createElement("div");
+
+  d.className =
+    "msg " + who;
+
+  d.textContent =
+    text;
+
+
+  $("messages")
+    .appendChild(d);
+
+
+  $("messages").scrollTop =
+    $("messages").scrollHeight;
+
+}
+
+
+// ==================================================
+// チャット開始
+// ==================================================
+
+function openChat(issue){
+
+  selectedIssue =
+    issue;
+
+
+  $("chatTitle").textContent =
+    selectedCategory;
+
+
+  $("messages").innerHTML =
+    "";
+
+
+  addMsg(
+    `【${selectedCategory}】\n${issue}`,
+    "customer"
+  );
+
+
+  show("chat");
+
+
+  $("messageInput").focus();
+
+}
+
+
+// ==================================================
+// メッセージ送信
+// ==================================================
+
+window.send = async function(){
+
+  const input =
+    $("messageInput");
+
+  const content =
+    input.value.trim();
+
+
+  if(!content){
+
+    return;
+
+  }
+
+
+  if(!conversationId){
+
+    err(
+      "会話IDがありません。"
+    );
+
+    return;
+
+  }
+
+
+  // お客様のメッセージを画面表示
+
+  addMsg(
+    content,
+    "customer"
+  );
+
+
+  input.value =
+    "";
+
+
+  // AI回答待ち
+
+  const loading =
+    document.createElement("div");
+
+  loading.className =
+    "loading";
+
+  loading.textContent =
+    "AIが回答を考えています…";
+
+  $("messages")
+    .appendChild(loading);
+
+
+  try{
+
+    // ==========================================
+    // Edge Functionへ送信
+    // ==========================================
+
+    const res =
+      await fetch(
+        FUNCTION_URL,
+        {
+          method: "POST",
+
+          headers: {
+
+            "Authorization":
+              "Bearer " +
+              SUPABASE_KEY,
+
+            "apikey":
+              SUPABASE_KEY,
+
+            "Content-Type":
+              "application/json"
+
+          },
+
+          body:
+            JSON.stringify({
+
+              conversation_id:
+                conversationId,
+
+              sender:
+                "customer",
+
+              content:
+                content
+
+            })
+
+        }
+      );
+
+
+    // ==========================================
+    // JSON取得
+    // ==========================================
+
+    const json =
+      await res.json();
+
+
+    // ==========================================
+    // エラーチェック
+    // ==========================================
+
+    if(
+      !res.ok ||
+      !json.success
+    ){
+
+      throw new Error(
+        json.error ||
+        "送信に失敗しました"
+      );
+
+    }
+
+
+    // ==========================================
+    // AI回答表示
+    // ==========================================
+
+    if(
+      json.ai_message &&
+      json.ai_message.content
+    ){
+
+      addMsg(
+        json.ai_message.content,
+        "facility"
+      );
+
+    }else{
+
+      addMsg(
+        "AIから回答を取得できませんでした。",
+        "facility"
+      );
+
+    }
+
+
+  }catch(e){
+
+    console.error(
+      "送信エラー:",
+      e
+    );
+
+
+    err(
+      "AIへの送信に失敗しました。ログを確認してください。"
+    );
+
+
+  }finally{
+
+    // AI回答待ち表示を削除
+
+    loading.remove();
+
+  }
+
+};
+
+
+// ==================================================
+// Enterキーで送信
+// ==================================================
+
+$("messageInput")
+  .addEventListener(
+    "keydown",
+    e => {
+
+      if(
+        e.key === "Enter"
+      ){
+
+        send();
+
+      }
+
+    }
+  );
+
+
+// ==================================================
+// 初期表示
+// ==================================================
+
+renderCategories();
+
+</script>
+
+</body>
+</html>
